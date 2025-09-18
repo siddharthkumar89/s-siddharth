@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Multi OTP Sender</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      background: black;
+      color: white;
+    }
+
+    /* Background rolling numbers */
+    .bg {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      overflow: hidden;
+    }
+
+    .number {
+      position: absolute;
+      font-size: 20px;
+      color: rgba(0, 255, 0, 0.1);
+      animation: fall 6s linear infinite;
+    }
+
+    @keyframes fall {
+      0% { transform: translateY(-100%); color: rgba(0,255,0,0.1); }
+      100% { transform: translateY(110vh); color: rgba(0,255,0,0.3); }
+    }
+
+    .container {
+      background: rgba(0, 0, 0, 0.8);
+      padding: 30px;
+      border-radius: 15px;
+      width: 400px;
+      text-align: center;
+      box-shadow: 0 0 15px #0f0;
+    }
+
+    input {
+      width: 80%;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 5px;
+      border: none;
+      outline: none;
+    }
+
+    button {
+      padding: 10px 20px;
+      border: none;
+      background: #00ff88;
+      color: black;
+      font-weight: bold;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    #otpList {
+      margin-top: 20px;
+      text-align: left;
+      max-height: 200px;
+      overflow-y: auto;
+      background: rgba(0,0,0,0.6);
+      padding: 10px;
+      border-radius: 5px;
+    }
+
+    #status {
+      margin-top: 15px;
+      font-weight: bold;
+      color: #0f0;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg" id="bg"></div>
+
+  <div class="container">
+    <h2>OTP Sender</h2>
+    <input type="text" id="name" placeholder="Enter Name"><br>
+    <input type="tel" id="phone" placeholder="Enter Phone"><br>
+    <input type="number" id="limit" placeholder="Enter OTP Limit"><br>
+    <button onclick="startSending()">Send OTPs</button>
+
+    <div id="otpList"></div>
+    <div id="status"></div>
+  </div>
+
+  <script>
+    // Background numbers animation
+    const bg = document.getElementById('bg');
+    setInterval(() => {
+      const num = document.createElement('div');
+      num.className = 'number';
+      num.innerText = Math.floor(Math.random()*10);
+      num.style.left = Math.random() * 100 + 'vw';
+      num.style.top = '-20px';
+      bg.appendChild(num);
+      setTimeout(()=>num.remove(), 6000);
+    }, 50);
+
+    function startSending() {
+      const name = document.getElementById('name').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      const limit = parseInt(document.getElementById('limit').value);
+
+      const otpList = document.getElementById('otpList');
+      const status = document.getElementById('status');
+      otpList.innerHTML = '';
+      status.innerHTML = '';
+
+      if(!name || !phone || !limit) {
+        status.style.color = 'red';
+        status.textContent = 'Please fill all fields.';
+        return;
+      }
+
+      let sent = 0;
+
+      let interval = setInterval(()=>{
+        if(sent >= limit) {
+          clearInterval(interval);
+          status.style.color = '#0f0';
+          status.textContent = '✅ All OTPs Sent Successfully!';
+          return;
+        }
+        const otp = Math.floor(100000 + Math.random()*900000);
+        const div = document.createElement('div');
+        div.textContent = `OTP #${sent+1} for ${phone}: ${otp}`;
+        otpList.appendChild(div);
+        sent++;
+      }, 500);
+    }
+  </script>
+</body>
+</html>
