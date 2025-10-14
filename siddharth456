@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Send OTP - Allen API</title>
+  <style>
+    html,body{
+      margin:0;
+      padding:0;
+      height:100%;
+      overflow:hidden;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color:#fff;
+    }
+    canvas#matrix {
+      position: fixed;
+      top:0; left:0;
+      width:100%;
+      height:100%;
+      z-index:-1;
+      background:black;
+    }
+    .main-wrapper{
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 30px;
+      max-width: 900px;
+      margin: 60px auto;
+      position: relative;
+    }
+    .container{
+      flex: 1;
+      background: rgba(0,0,0,0.6);
+      border-radius: 16px;
+      padding: 24px 30px;
+      box-shadow: 0 0 30px rgba(0,255,0,0.3);
+      min-width: 320px;
+      transition: box-shadow 0.5s;
+    }
+    .glow{
+      animation: glowPulse 1.5s ease-in-out 2;
+    }
+    @keyframes glowPulse{
+      0%{ box-shadow: 0 0 30px rgba(0,255,0,0.3);}
+      50%{ box-shadow: 0 0 50px rgba(0,255,0,0.8);}
+      100%{ box-shadow: 0 0 30px rgba(0,255,0,0.3);}
+    }
+    h1{
+      text-align:center;
+      color:#00ff90;
+      margin-bottom:20px;
+      text-shadow:0 0 10px #00ff90;
+    }
+    label{
+      display:block;
+      margin-top:15px;
+      font-weight:600;
+    }
+    input{
+      width:100%;
+      padding:10px;
+      margin-top:5px;
+      border:1px solid #00ff90;
+      border-radius:8px;
+      background:#000;
+      color:#00ff90;
+      outline:none;
+    }
+    button{
+      width:100%;
+      margin-top:20px;
+      background:#00ff90;
+      color:#000;
+      font-weight:bold;
+      border:none;
+      padding:12px;
+      border-radius:10px;
+      cursor:pointer;
+      transition:background 0.3s;
+    }
+    button:hover{
+      background:#00d974;
+    }
+    #output{
+      background: rgba(0,0,0,0.7);
+      padding:20px;
+      border-radius:10px;
+      color:#00ff90;
+      max-height:350px;
+      overflow:auto;
+      white-space:pre-wrap;
+      word-break:break-word;
+    }
+    .response-box h3{
+      text-align:center;
+      color:#00ff90;
+      margin-bottom:15px;
+      text-shadow:0 0 10px #00ff90;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="matrix"></canvas>
+
+  <div class="main-wrapper">
+    <div class="container" id="formBox">
+      <h1>Send OTP</h1>
+      <form id="otpForm">
+        <label>Phone Number
+          <input type="text" name="phone_number" placeholder="Enter number" required>
+        </label>
+
+        <label>First Name
+          <input type="text" name="FirstName" placeholder="Enter name" value="User">
+        </label>
+
+        <button type="submit">Send OTP</button>
+      </form>
+    </div>
+
+    <div class="container response-box" id="respBox">
+      <h3>Response</h3>
+      <pre id="output">(no response yet)</pre>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('otpForm');
+    const output = document.getElementById('output');
+    const formBox = document.getElementById('formBox');
+    const respBox = document.getElementById('respBox');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      output.textContent = "Sending...";
+
+      // 🌟 Add glow animation on submit
+      formBox.classList.add('glow');
+      respBox.classList.add('glow');
+      setTimeout(() => {
+        formBox.classList.remove('glow');
+        respBox.classList.remove('glow');
+      }, 3000);
+
+      const fd = new FormData(form);
+      const phone = fd.get("phone_number");
+      const name = fd.get("FirstName");
+
+      const payload = {
+        country_code: "91",
+        phone_number: phone,
+        persona_type: "STUDENT",
+        otp_type: "OTP_ENQUIRY",
+        data: {
+          Form_Id__c: "multi-step-form-page-1",
+          Form_Url__c: "/schedule-a-call-back",
+          LeadSource: "Marketing - Search Engine",
+          Sub_Lead_Source__c: "Rank Predictor",
+          Form_URL_Query_Params__c: "{}",
+          FirstName: name,
+          MobilePhone: phone,
+          "multi-step": "True",
+          current_screen: "LEAD FORM",
+          button_name: "Let's get started",
+          Activity_Subject__c: "Rank Predictor"
+        }
+      };
+
+      try {
+        const res = await fetch("https://api.allen-live.in/api/v1/auth/sendOtp", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-client-type": "web",
+            "x-device-id": "4dba0156-38ab-4466-a338-3259894d59c2",
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const text = await res.text();
+        output.textContent = `Status: ${res.status} ${res.statusText}\n\n${text}`;
+      } catch (err) {
+        output.textContent = "Error: " + err.message;
+      }
+    });
+
+    // ---- Matrix background effect ----
+    const canvas = document.getElementById('matrix');
+    const ctx = canvas.getContext('2d');
+    let w = canvas.width = window.innerWidth;
+    let h = canvas.height = window.innerHeight;
+
+    const letters = '0123456789';
+    const fontSize = 16;
+    const columns = Math.floor(w / fontSize);
+    const drops = Array(columns).fill(1);
+
+    function draw() {
+      ctx.fillStyle = 'rgba(0,0,0,0.1)';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#00ff90';
+      ctx.font = fontSize + 'px monospace';
+      for (let i = 0; i < drops.length; i++) {
+        const text = letters.charAt(Math.floor(Math.random() * letters.length));
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+        if (drops[i] * fontSize > h && Math.random() > 0.975) drops[i] = 0;
+        drops[i]++;
+      }
+    }
+    setInterval(draw, 33);
+    window.addEventListener('resize', () => {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    });
+  </script>
+
+</body>
+</html>
